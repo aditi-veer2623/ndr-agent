@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delivery desk</title>
+<style>body{font:15px system-ui;max-width:900px;margin:auto;padding:12px;color:#17212b;background:#fff}table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #ccd}
+.m{padding:8px 12px;margin:6px 0;border-radius:10px;background:#eef1f4;white-space:pre-wrap}.customer{background:#d9fdd3;margin-left:20%}input,button,select{font:inherit;padding:8px}</style>
+<div id="top"></div><div id="list"></div><div id="chat"></div><form id="f" hidden><input id="t" style="width:75%" autocomplete="off"><button>Send</button></form>
+<script>
+const $=i=>document.getElementById(i), id=new URLSearchParams(location.search).get('id');
+const token=id?'':prompt('Console token'); let sel,data,filter='';
+const api=(u,b)=>fetch(u,{method:b?'POST':'GET',headers:{'content-type':'application/json','x-token':token},body:b&&JSON.stringify(b)}).then(r=>r.json());
+const el=(tag,text,cls,click)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;e.onclick=click;return e};
+const bubble=e=>el('div',typeof e.detail==='string'?e.detail:e.type+': '+JSON.stringify(e.detail),'m '+e.type);
+async function draw(){
+  if(id){$('f').hidden=false;$('chat').replaceChildren(...(await api('/api/chat/'+id)).map(bubble));return}
+  data=await api('/api/ops'); if(!data.list){$('top').textContent='Wrong token. Reload to retry.';return}
+  const m=data.metrics, s=el('select','');['','open','resolved','closed','opted_out'].forEach(v=>{const o=el('option',v||'all');o.value=v;s.append(o)});
+  s.value=filter;s.onchange=()=>{filter=s.value;draw()};
+  $('top').replaceChildren(el('p',`Contacted ${m.contacted}, resolved ${m.resolved}, rescued ${m.rescued_pct}%, avg ${m.avg_minutes} min`),s,
+    el('button','Sync from TMS','',async()=>{await api('/api/ops/sync',{});draw()}));
+  const tb=el('table','');data.list.filter(c=>!filter||c.status===filter).forEach(c=>{const tr=el('tr','','',()=>{sel=c.id;draw()});
+    [c.awb,c.why,c.status,c.outcome||'',c.takeover?'needs human':''].forEach(v=>tr.append(el('td',v)));tb.append(tr)});$('list').replaceChildren(tb);
+  const c=data.list.find(c=>c.id===sel); if(!c)return; const a=el('a','Open customer chat');a.href='?id='+c.id;a.target='_blank';
+  $('chat').replaceChildren(el('h3','Timeline for '+c.awb),a,el('button',c.takeover?'Hand back to agent':'Take over','',async()=>{await api('/api/ops/'+c.id,{takeover:!c.takeover});draw()}),...c.events.map(bubble));
+  $('f').hidden=!c.takeover;
+}
+$('f').onsubmit=async e=>{e.preventDefault();const text=$('t').value;$('t').value='';await api(id?'/api/chat/'+id:'/api/ops/'+sel,{text});draw()};
+draw(); setInterval(draw,id?4000:15000);
+</script>
