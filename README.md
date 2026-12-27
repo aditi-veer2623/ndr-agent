@@ -1,8 +1,23 @@
 # NDR recovery agent
-TMS events -> agent (LLM classifies, code decides) -> web chat -> TMS write-back -> ops console.
+Recovers failed COD deliveries over web chat and writes results to the TMS.
 
-Run: `npm install`, set the variables in `.env.example`, `npm start` (or `node --env-file=.env server.js`).
-Console: `/` (CONSOLE_TOKEN). Webhook: `/webhook/ndr?secret=<CONSOLE_TOKEN>`. Eval hooks: `EVAL_HOOKS=true`.
+Live: https://ndr-agent-wzyf.onrender.com/
 
-Trade-offs: reschedules and address changes are written once details are complete and echoed back; RTO and prepaid need a "yes".
-Limits: single instance; state is one JSON record; addresses are parsed by rules; name/street masking is partial for non-address messages.
+## Setup
+1. npm install
+2. Copy .env.example to .env and fill it in
+3. node --env-file=.env server.js
+
+## Test login
+Open the live link. The console password is given in the submission form.
+Eval hooks need EVAL_HOOKS=true.
+
+## Feature status
+- Tested by hand: TMS sync, chat, reschedule, address update, ops list
+- Built, not tested: prepaid, RTO, opt-out, takeover, reminder, webhook
+- Partial: PII masking, Hindi/Tamil replies, address parsing, Gemini (not verified)
+- Not built: automated tests, eval on sample chats, per-brand config, voice
+
+## AI usage log
+An AI assistant (Claude) wrote most of the code and documents, and helped with debugging and deployment.
+I ran the setup, applied fixes, tested manually and deployed.
