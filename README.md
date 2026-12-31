@@ -18,6 +18,3 @@ Eval hooks need EVAL_HOOKS=true.
 - Partial: PII masking, Hindi/Tamil replies, address parsing, Gemini (not verified)
 - Not built: automated tests, eval on sample chats, per-brand config, voice
 
-## AI usage log
-An AI assistant (Claude) wrote most of the code and documents, and helped with debugging and deployment.
-I ran the setup, applied fixes, tested manually and deployed.
